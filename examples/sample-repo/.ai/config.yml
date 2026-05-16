@@ -1,0 +1,4 @@
+version: 1
+context_file: .ai/generated/context.md
+memory_root: .ai/memory
+generate_context_prompt: .ai/prompts/generate_context.md
