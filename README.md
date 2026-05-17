@@ -18,7 +18,7 @@ Payoff:
 - keep shared project memory in `.ai/` under Git
 - let different agents read the same context instead of starting from zero
 
-![Threadbase terminal demo](./assets/threadbase-demo.gif)
+![Threadbase terminal demo](https://raw.githubusercontent.com/ani3198/threadbase/main/assets/threadbase-demo.gif)
 
 ## Why This Matters
 
@@ -38,12 +38,12 @@ Threadbase is dogfooded in this repository.
 
 You can inspect a real setup here:
 
-- [`.ai/rules.md`](./.ai/rules.md)
-- [`.ai/memory/`](./.ai/memory/)
-- [`.ai/generated/context.md`](./.ai/generated/context.md)
-- [`AGENTS.md`](./AGENTS.md)
-- [`CLAUDE.md`](./CLAUDE.md)
-- [`GEMINI.md`](./GEMINI.md)
+- [`.ai/rules.md`](https://github.com/ani3198/threadbase/blob/main/.ai/rules.md)
+- [`.ai/memory/`](https://github.com/ani3198/threadbase/tree/main/.ai/memory)
+- [`.ai/generated/context.md`](https://github.com/ani3198/threadbase/blob/main/.ai/generated/context.md)
+- [`AGENTS.md`](https://github.com/ani3198/threadbase/blob/main/AGENTS.md)
+- [`CLAUDE.md`](https://github.com/ani3198/threadbase/blob/main/CLAUDE.md)
+- [`GEMINI.md`](https://github.com/ani3198/threadbase/blob/main/GEMINI.md)
 
 ## What Threadbase Is
 
@@ -134,14 +134,6 @@ threadbase init --local
 
 After `init`, Threadbase prints a ready-to-paste bootstrap prompt you can give your coding agent to generate the first `.ai/generated/context.md`.
 
-For local development of Threadbase itself, use:
-
-```bash
-npm install
-npm run build
-npm link
-```
-
 ## Commands
 
 Initialize Threadbase in the current repository:
@@ -231,22 +223,5 @@ What matters most in that structure:
 6. Record important changes, decisions, requirements, or issues in `.ai/memory/*`.
 7. Regenerate `.ai/generated/context.md` when it becomes stale.
 
-See [examples/workflow.md](/Users/aniketrode/Documents/Threadbase/threadbase/examples/workflow.md) for a simple end-to-end example.
-See [examples/sample-repo](/Users/aniketrode/Documents/Threadbase/threadbase/examples/sample-repo) for a sample initialized repository snapshot.
-
-## Development
-
-```bash
-npm run check
-npm run build
-```
-
-## Publishing
-
-```bash
-npm login
-npm whoami
-npm publish
-```
-
-`prepublishOnly` runs typecheck and build before publish so the npm package includes the compiled CLI.
+See [examples/workflow.md](https://github.com/ani3198/threadbase/blob/main/examples/workflow.md) for a simple end-to-end example.
+See [examples/sample-repo](https://github.com/ani3198/threadbase/tree/main/examples/sample-repo) for a sample initialized repository snapshot.

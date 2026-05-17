@@ -2,7 +2,15 @@
   "name": "threadbase",
   "version": "0.2.0",
   "description": "Repo-native persistent memory for AI-assisted software development.",
+  "homepage": "https://github.com/ani3198/threadbase#readme",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ani3198/threadbase.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ani3198/threadbase/issues"
+  },
   "type": "module",
   "bin": {
     "threadbase": "dist/cli.js"
