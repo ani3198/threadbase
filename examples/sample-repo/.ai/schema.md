@@ -1,3 +1,4 @@
+<!-- threadbase:start .ai/schema.md -->
 # Threadbase V1 Schema
 
 ## Source of Truth
@@ -34,3 +35,4 @@ Every memory entry should include:
 
 - `## Context`
 - `## Details`
+<!-- threadbase:end .ai/schema.md -->

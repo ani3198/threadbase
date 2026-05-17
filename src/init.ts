@@ -4,11 +4,13 @@ import path from "node:path";
 import {
   localIgnoreEntries,
   managedTemplates,
-  memoryDirectories
+  memoryDirectories,
+  type ManagedTemplate
 } from "./templates.js";
 
 export type InitResult = {
   created: string[];
+  merged: string[];
   overwritten: string[];
   skipped: string[];
   directoriesEnsured: string[];
@@ -46,6 +48,7 @@ export async function runInit(options: InitOptions): Promise<InitResult> {
 
   const result: InitResult = {
     created: [],
+    merged: [],
     overwritten: [],
     skipped: [],
     directoriesEnsured,
@@ -57,16 +60,19 @@ export async function runInit(options: InitOptions): Promise<InitResult> {
   for (const template of managedTemplates) {
     const targetPath = path.join(options.cwd, template.path);
     const existingContents = await tryReadFile(targetPath);
+    const materialized = materializeTemplate(template, existingContents, options.force);
 
-    if (existingContents !== null && !options.force) {
+    if (materialized.action === "skip") {
       result.skipped.push(template.path);
       continue;
     }
 
-    await writeFile(targetPath, template.contents, "utf8");
+    await writeFile(targetPath, materialized.contents, "utf8");
 
-    if (existingContents === null) {
+    if (materialized.action === "create") {
       result.created.push(template.path);
+    } else if (materialized.action === "merge") {
+      result.merged.push(template.path);
     } else {
       result.overwritten.push(template.path);
     }
@@ -80,6 +86,81 @@ export async function runInit(options: InitOptions): Promise<InitResult> {
   }
 
   return result;
+}
+
+type MaterializedTemplate =
+  | { action: "create"; contents: string }
+  | { action: "merge"; contents: string }
+  | { action: "overwrite"; contents: string }
+  | { action: "skip" };
+
+function materializeTemplate(
+  template: ManagedTemplate,
+  existingContents: string | null,
+  force: boolean
+): MaterializedTemplate {
+  if (template.mode === "merge_markdown") {
+    return materializeMarkdownTemplate(template, existingContents, force);
+  }
+
+  if (existingContents === null) {
+    return {
+      action: "create",
+      contents: template.contents
+    };
+  }
+
+  if (!force) {
+    return { action: "skip" };
+  }
+
+  return {
+    action: "overwrite",
+    contents: template.contents
+  };
+}
+
+function materializeMarkdownTemplate(
+  template: ManagedTemplate,
+  existingContents: string | null,
+  force: boolean
+): MaterializedTemplate {
+  const block = buildManagedMarkdownBlock(template);
+  const marker = getManagedMarkdownMarker(template.path);
+
+  if (existingContents === null) {
+    return {
+      action: "create",
+      contents: block
+    };
+  }
+
+  if (hasManagedMarkdownBlock(existingContents, marker)) {
+    if (!force) {
+      return { action: "skip" };
+    }
+
+    return {
+      action: "overwrite",
+      contents: replaceManagedMarkdownBlock(existingContents, marker, block)
+    };
+  }
+
+  if (containsLegacyManagedContents(existingContents, template.contents)) {
+    if (!force) {
+      return { action: "skip" };
+    }
+
+    return {
+      action: "overwrite",
+      contents: replaceLegacyManagedContents(existingContents, template.contents, block)
+    };
+  }
+
+  return {
+    action: "merge",
+    contents: appendMarkdownBlock(existingContents, block)
+  };
 }
 
 type GitignoreUpdateResult = {
@@ -136,6 +217,62 @@ function buildLocalGitignoreBlock(entries: string[]): string {
     ...entries,
     ""
   ].join("\n");
+}
+
+function buildManagedMarkdownBlock(template: ManagedTemplate): string {
+  const marker = getManagedMarkdownMarker(template.path);
+  return [
+    marker.start,
+    template.contents.trim(),
+    marker.end,
+    ""
+  ].join("\n");
+}
+
+function getManagedMarkdownMarker(templatePath: string): { start: string; end: string } {
+  return {
+    start: `<!-- threadbase:start ${templatePath} -->`,
+    end: `<!-- threadbase:end ${templatePath} -->`
+  };
+}
+
+function hasManagedMarkdownBlock(
+  contents: string,
+  marker: { start: string; end: string }
+): boolean {
+  return contents.includes(marker.start) && contents.includes(marker.end);
+}
+
+function replaceManagedMarkdownBlock(
+  contents: string,
+  marker: { start: string; end: string },
+  block: string
+): string {
+  const escapedStart = escapeForRegExp(marker.start);
+  const escapedEnd = escapeForRegExp(marker.end);
+  const pattern = new RegExp(`${escapedStart}[\\s\\S]*?${escapedEnd}\\n?`, "m");
+  return contents.replace(pattern, block);
+}
+
+function containsLegacyManagedContents(contents: string, legacyContents: string): boolean {
+  return contents.includes(legacyContents.trim());
+}
+
+function replaceLegacyManagedContents(
+  contents: string,
+  legacyContents: string,
+  block: string
+): string {
+  return contents.replace(legacyContents.trim(), block.trim());
+}
+
+function appendMarkdownBlock(contents: string, block: string): string {
+  const prefix = contents.endsWith("\n") ? contents : `${contents}\n`;
+  return `${prefix}\n${block}`;
+}
+
+function escapeForRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 async function tryReadFile(filePath: string): Promise<string | null> {

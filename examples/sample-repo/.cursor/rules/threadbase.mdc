@@ -5,6 +5,8 @@ alwaysApply: true
 
 Read `.ai/rules.md` and `.ai/generated/context.md` before making meaningful changes.
 
+If `.ai/generated/context.md` is missing or empty, generate it from scratch using `.ai/prompts/generate_context.md` before meaningful implementation work.
+
 Treat `.ai/memory/*` as the source of truth.
 
 After important work:

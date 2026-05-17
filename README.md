@@ -4,6 +4,47 @@ Threadbase makes the repository itself the memory layer for AI-assisted developm
 
 Instead of keeping project context trapped inside one chat thread, one IDE, or one vendor-specific memory system, Threadbase stores it in plain Markdown inside the repo. That means your architecture decisions, recent changes, requirements, and known issues live alongside the code, under version control, where any coding agent can use them.
 
+## In 20 Seconds
+
+Pain:
+
+- you explain the same repo to Claude
+- then re-explain it to Codex
+- then re-explain it again to Cursor or Copilot
+
+Payoff:
+
+- run `threadbase init` once in the repo
+- keep shared project memory in `.ai/` under Git
+- let different agents read the same context instead of starting from zero
+
+![Threadbase terminal demo](./assets/threadbase-demo.gif)
+
+## Why This Matters
+
+Threadbase lets you switch from Claude to Codex to Cursor without re-explaining the project.
+
+Example:
+
+1. Use Claude to reason through an auth refactor and record the decision in `.ai/memory/decisions/`.
+2. Switch to Codex to implement the code changes.
+3. Open Cursor later to polish the UI and fix follow-up issues.
+
+Each agent reads the same `.ai/generated/context.md` and `.ai/memory/*` instead of relying on a private vendor-specific memory thread.
+
+## Inspect A Real Setup
+
+Threadbase is dogfooded in this repository.
+
+You can inspect a real setup here:
+
+- [`.ai/rules.md`](./.ai/rules.md)
+- [`.ai/memory/`](./.ai/memory/)
+- [`.ai/generated/context.md`](./.ai/generated/context.md)
+- [`AGENTS.md`](./AGENTS.md)
+- [`CLAUDE.md`](./CLAUDE.md)
+- [`GEMINI.md`](./GEMINI.md)
+
 ## What Threadbase Is
 
 Threadbase is:
@@ -46,10 +87,13 @@ So the memory model is shared, even if the agents are different.
 ## How It Works
 
 1. Run `threadbase init` in a repository.
+   Run it from the actual repository root or the agent's working directory for that project, not from a parent folder that contains multiple repos.
 2. Threadbase creates the shared memory structure in `.ai/` plus agent-specific adapter files.
-3. Before coding, an agent reads `.ai/rules.md` and `.ai/generated/context.md`.
-4. After meaningful work, the agent adds or updates memory entries in `.ai/memory/*`.
-5. When context becomes stale, the agent regenerates `.ai/generated/context.md` from the memory files.
+   If common instruction files such as `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, or `.github/copilot-instructions.md` already exist, Threadbase merges its own managed guidance into them instead of skipping them.
+3. `.ai/generated/context.md` starts empty on purpose.
+4. On the first session, an agent should generate the first context from scratch using `.ai/prompts/generate_context.md`.
+5. After meaningful work, the agent adds or updates memory entries in `.ai/memory/*`.
+6. When context becomes stale, the agent regenerates `.ai/generated/context.md` from the memory files.
 
 This keeps the repo usable across sessions, branches, and different AI tools without changing the underlying memory model.
 
@@ -80,13 +124,17 @@ Then in any repository:
 threadbase init
 ```
 
+Important: run `threadbase init` inside the actual project repository or agent workspace directory you want to give memory to.
+
 If you want the generated Threadbase files to stay local and untracked in your current working tree:
 
 ```bash
 threadbase init --local
 ```
 
-Until the first npm release is published, local development still uses:
+After `init`, Threadbase prints a ready-to-paste bootstrap prompt you can give your coding agent to generate the first `.ai/generated/context.md`.
+
+For local development of Threadbase itself, use:
 
 ```bash
 npm install
@@ -101,6 +149,12 @@ Initialize Threadbase in the current repository:
 ```bash
 threadbase init
 ```
+
+Run this command from the project root or the agent workspace root for that repository.
+
+If shared instruction files already exist, Threadbase merges in a managed Threadbase block instead of replacing the existing file.
+
+`threadbase init` creates an intentionally empty `.ai/generated/context.md` and prints a bootstrap prompt for generating the first context from scratch.
 
 Initialize Threadbase and add its generated files to `.gitignore`:
 
@@ -117,6 +171,7 @@ threadbase init --force
 `--force` is safe by design:
 
 - it rewrites starter templates managed by Threadbase
+- it refreshes Threadbase-managed blocks inside shared instruction files
 - it recreates missing directories
 - it does not delete unknown files
 - it does not rewrite files under `.ai/memory/*`
@@ -163,16 +218,18 @@ GEMINI.md
 What matters most in that structure:
 
 - `.ai/memory/*` is the authoritative memory layer
-- `.ai/generated/context.md` is a compact generated summary for fast agent onboarding
+- `.ai/generated/context.md` is a compact generated summary for fast agent onboarding and starts empty until an agent creates the first version
 - adapter files at the repo root or tool-specific folders help different agents discover the same memory
 
 ## Example Workflow
 
-1. Initialize Threadbase in a repository.
-2. Let your coding agent read `.ai/generated/context.md` before making meaningful changes.
-3. Make code changes.
-4. Record important changes, decisions, requirements, or issues in `.ai/memory/*`.
-5. Regenerate `.ai/generated/context.md` when it becomes stale.
+1. Open the actual project repository or agent workspace root.
+2. Run `threadbase init`.
+3. Paste the bootstrap prompt from `threadbase init` into your coding agent to generate the first `.ai/generated/context.md`.
+4. Let your coding agent read `.ai/generated/context.md` before making meaningful changes.
+5. Make code changes.
+6. Record important changes, decisions, requirements, or issues in `.ai/memory/*`.
+7. Regenerate `.ai/generated/context.md` when it becomes stale.
 
 See [examples/workflow.md](/Users/aniketrode/Documents/Threadbase/threadbase/examples/workflow.md) for a simple end-to-end example.
 See [examples/sample-repo](/Users/aniketrode/Documents/Threadbase/threadbase/examples/sample-repo) for a sample initialized repository snapshot.

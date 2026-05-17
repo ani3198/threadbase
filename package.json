@@ -5,7 +5,7 @@
   "license": "MIT",
   "type": "module",
   "bin": {
-    "threadbase": "./dist/cli.js"
+    "threadbase": "dist/cli.js"
   },
   "files": [
     "dist"

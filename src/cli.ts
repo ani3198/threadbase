@@ -3,6 +3,7 @@
 import process from "node:process";
 
 import { runInit } from "./init.js";
+import { firstContextBootstrapPrompt } from "./templates.js";
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
@@ -31,6 +32,7 @@ async function main(): Promise<void> {
   console.log("Threadbase initialized.");
   console.log(`Directories ensured: ${result.directoriesEnsured.length}`);
   console.log(`Files created: ${result.created.length}`);
+  console.log(`Files merged: ${result.merged.length}`);
   console.log(`Files overwritten: ${result.overwritten.length}`);
   console.log(`Files skipped: ${result.skipped.length}`);
 
@@ -44,6 +46,14 @@ async function main(): Promise<void> {
     console.log("");
     console.log("Created:");
     for (const item of result.created) {
+      console.log(`- ${item}`);
+    }
+  }
+
+  if (result.merged.length > 0) {
+    console.log("");
+    console.log("Merged into existing files:");
+    for (const item of result.merged) {
       console.log(`- ${item}`);
     }
   }
@@ -71,6 +81,10 @@ async function main(): Promise<void> {
       console.log(`- ${item}`);
     }
   }
+
+  console.log("");
+  console.log("Bootstrap prompt for your agent:");
+  console.log(firstContextBootstrapPrompt);
 }
 
 function printHelp(): void {
