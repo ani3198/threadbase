@@ -1,4 +1,11 @@
 version: 1
+index_file: .ai/generated/index.md
 context_file: .ai/generated/context.md
 memory_root: .ai/memory
+generate_index_prompt: .ai/prompts/generate_index.md
 generate_context_prompt: .ai/prompts/generate_context.md
+index_max_lines: 80
+context_max_lines: 120
+index_target_words: 400
+context_target_words: 800
+context_section_item_limit: 5

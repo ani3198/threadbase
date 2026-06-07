@@ -30,7 +30,7 @@ Example:
 2. Switch to Codex to implement the code changes.
 3. Open Cursor later to polish the UI and fix follow-up issues.
 
-Each agent reads the same `.ai/generated/context.md` and `.ai/memory/*` instead of relying on a private vendor-specific memory thread.
+Each agent reads the same `.ai/generated/index.md`, `.ai/generated/context.md`, and `.ai/memory/*` instead of relying on a private vendor-specific memory thread.
 
 ## Inspect A Real Setup
 
@@ -40,6 +40,7 @@ You can inspect a real setup here:
 
 - [`.ai/rules.md`](https://github.com/ani3198/threadbase/blob/main/.ai/rules.md)
 - [`.ai/memory/`](https://github.com/ani3198/threadbase/tree/main/.ai/memory)
+- [`.ai/generated/index.md`](https://github.com/ani3198/threadbase/blob/main/.ai/generated/index.md)
 - [`.ai/generated/context.md`](https://github.com/ani3198/threadbase/blob/main/.ai/generated/context.md)
 - [`AGENTS.md`](https://github.com/ani3198/threadbase/blob/main/AGENTS.md)
 - [`CLAUDE.md`](https://github.com/ani3198/threadbase/blob/main/CLAUDE.md)
@@ -79,7 +80,8 @@ Threadbase creates a small `.ai/` directory in a repository.
 The important rule is simple:
 
 - `.ai/memory/*` is the source of truth
-- `.ai/generated/context.md` is derived from that memory
+- `.ai/generated/index.md` is a compact routing map into that memory and the codebase
+- `.ai/generated/context.md` is a compact operational summary derived from that memory
 - adapter files such as `AGENTS.md`, `CLAUDE.md`, and `GEMINI.md` tell different agents to read the same shared context
 
 So the memory model is shared, even if the agents are different.
@@ -90,12 +92,28 @@ So the memory model is shared, even if the agents are different.
    Run it from the actual repository root or the agent's working directory for that project, not from a parent folder that contains multiple repos.
 2. Threadbase creates the shared memory structure in `.ai/` plus agent-specific adapter files.
    If common instruction files such as `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, or `.github/copilot-instructions.md` already exist, Threadbase merges its own managed guidance into them instead of skipping them.
-3. `.ai/generated/context.md` starts empty on purpose.
-4. On the first session, an agent should generate the first context from scratch using `.ai/prompts/generate_context.md`.
-5. After meaningful work, the agent adds or updates memory entries in `.ai/memory/*`.
-6. When context becomes stale, the agent regenerates `.ai/generated/context.md` from the memory files.
+3. `.ai/generated/index.md` and `.ai/generated/context.md` start empty on purpose.
+4. On the first session, an agent should generate the first index from `.ai/prompts/generate_index.md`, then generate the first context from `.ai/prompts/generate_context.md`.
+5. Before deeper implementation work, the agent reads `.ai/generated/index.md` first, then opens only the relevant memory or source files on demand.
+6. After meaningful work, the agent adds or updates memory entries in `.ai/memory/*`.
+7. When generated files become stale, the agent regenerates `.ai/generated/index.md` and `.ai/generated/context.md` from the memory files.
 
 This keeps the repo usable across sessions, branches, and different AI tools without changing the underlying memory model.
+
+## Why The Index Matters
+
+Without an index, `.ai/generated/context.md` tends to keep growing because it has to do two jobs at once:
+
+- summarize current state
+- tell agents where to look next
+
+Threadbase now separates those jobs:
+
+- `.ai/generated/index.md` is a compact file-routing map
+- `.ai/generated/context.md` is a compact operational summary
+- `.ai/memory/*` keeps the durable detail
+
+That keeps always-read context smaller and lets agents pull in detail only when the task actually needs it.
 
 ## Supported Agents
 
@@ -111,6 +129,31 @@ Threadbase currently generates adapter files for:
 - Cline via `.clinerules/threadbase.md`
 
 These files are adapters, not separate memory systems. They all point back to the same repo-native Threadbase memory.
+
+## Codex Plugin
+
+Threadbase now also includes a repo-local Codex plugin at [`plugins/threadbase-codex`](https://github.com/ani3198/threadbase/tree/main/plugins/threadbase-codex).
+
+The plugin does not replace the CLI. It gives Codex a bundled Threadbase workflow skill so Codex can:
+
+- initialize Threadbase in the current repo
+- bootstrap the first `.ai/generated/context.md`
+- regenerate stale context
+- update shared memory after meaningful work
+
+Install the plugin in Codex from a local checkout:
+
+```bash
+codex plugin marketplace add /absolute/path/to/threadbase
+```
+
+Or add the marketplace from GitHub:
+
+```bash
+codex plugin marketplace add ani3198/threadbase --ref main --sparse .agents/plugins --sparse plugins
+```
+
+Then restart Codex, open the plugin directory, and install `Threadbase Codex`.
 
 ## Install
 
@@ -186,6 +229,7 @@ threadbase init --force
 .ai/
 ├── config.yml
 ├── generated/
+│   ├── index.md
 │   └── context.md
 ├── memory/
 │   ├── changes/
@@ -193,6 +237,7 @@ threadbase init --force
 │   ├── issues/
 │   └── requirements/
 ├── prompts/
+│   ├── generate_index.md
 │   └── generate_context.md
 ├── rules.md
 └── schema.md
@@ -210,18 +255,20 @@ GEMINI.md
 What matters most in that structure:
 
 - `.ai/memory/*` is the authoritative memory layer
-- `.ai/generated/context.md` is a compact generated summary for fast agent onboarding and starts empty until an agent creates the first version
+- `.ai/generated/index.md` is a compact routing layer for finding the right files fast
+- `.ai/generated/context.md` is a compact generated summary for current state and starts empty until an agent creates the first version
 - adapter files at the repo root or tool-specific folders help different agents discover the same memory
 
 ## Example Workflow
 
 1. Open the actual project repository or agent workspace root.
 2. Run `threadbase init`.
-3. Paste the bootstrap prompt from `threadbase init` into your coding agent to generate the first `.ai/generated/context.md`.
-4. Let your coding agent read `.ai/generated/context.md` before making meaningful changes.
+3. Paste the bootstrap prompt from `threadbase init` into your coding agent to generate the first `.ai/generated/index.md` and `.ai/generated/context.md`.
+4. Let your coding agent read `.ai/generated/index.md` first, then open only the relevant files it points to.
+5. Read `.ai/generated/context.md` when the task needs broader project state, active constraints, or recent cross-cutting changes.
 5. Make code changes.
 6. Record important changes, decisions, requirements, or issues in `.ai/memory/*`.
-7. Regenerate `.ai/generated/context.md` when it becomes stale.
+7. Regenerate `.ai/generated/index.md` and `.ai/generated/context.md` when they become stale.
 
 See [examples/workflow.md](https://github.com/ani3198/threadbase/blob/main/examples/workflow.md) for a simple end-to-end example.
 See [examples/sample-repo](https://github.com/ani3198/threadbase/tree/main/examples/sample-repo) for a sample initialized repository snapshot.

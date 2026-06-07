@@ -1,0 +1,33 @@
+{
+  "name": "threadbase-codex",
+  "version": "0.3.0",
+  "description": "Codex workflow skill for Threadbase repo memory.",
+  "homepage": "https://github.com/ani3198/threadbase/tree/main/plugins/threadbase-codex",
+  "repository": "https://github.com/ani3198/threadbase",
+  "license": "MIT",
+  "keywords": [
+    "codex",
+    "memory",
+    "repo-memory",
+    "threadbase"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Threadbase Codex",
+    "shortDescription": "Use shared repo memory in Codex.",
+    "longDescription": "Initialize Threadbase, bootstrap or regenerate context, and keep shared repo memory updated across sessions and agents.",
+    "developerName": "Threadbase",
+    "category": "Productivity",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/ani3198/threadbase",
+    "defaultPrompt": [
+      "Initialize Threadbase in this repo.",
+      "Generate the first .ai/generated/context.md.",
+      "Update Threadbase memory after this change."
+    ],
+    "brandColor": "#14532D"
+  }
+}

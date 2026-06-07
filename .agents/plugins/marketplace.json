@@ -1,0 +1,20 @@
+{
+  "name": "threadbase-plugins",
+  "interface": {
+    "displayName": "Threadbase Plugins"
+  },
+  "plugins": [
+    {
+      "name": "threadbase-codex",
+      "source": {
+        "source": "local",
+        "path": "./plugins/threadbase-codex"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}
